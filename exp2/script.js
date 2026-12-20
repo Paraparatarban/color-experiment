@@ -18,8 +18,8 @@
 
 // Googleフォームの設定（実験2用のフォーム作成.gs を実行したときのログの値を入れる）
 const FORM = {
-  url: '',
-  entry: { number: '', timing: '', theme: '', text: '', time: '', code: '' },
+  url: 'https://docs.google.com/forms/d/e/1FAIpQLSfpuZ0bKXeovtuZdhwiV12V1sa_tUWF2RNhlznaWlQMHem3jg/viewform',
+  entry: { number: 'entry.1773947044', timing: 'entry.1923235614', theme: 'entry.348337973', text: 'entry.1888289233', time: 'entry.1055243777', code: 'entry.1292919013' },
 };
 
 const TIMINGS = ['読む前', '1つ目を読んだ後', '2つ目を読んだ後'];
