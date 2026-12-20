@@ -1,0 +1,231 @@
+/* =========================================
+   配色（CSS変数で管理し、bodyのクラスで切り替える）
+   ========================================= */
+
+/* 中間色：番号入力・練習・終了画面用 */
+.theme-neutral {
+  --bg: #F5F5F5;
+  --text: #333333;
+}
+
+/* ダーク（Material Design、背景#121212、文字は白87%）コントラスト比 14.19:1 */
+.theme-dark {
+  --bg: #121212;
+  --text: #E0E0E0;
+}
+
+/* 実験2の新しい配色（灰色）：背景 #767676、文字 #000000
+   文字と背景の明度差 ΔL* 約50、コントラスト比 4.6:1（WCAG AA 4.5:1 を満たす）
+   根拠：実験2計画案の3章（Huang et al., 2021） */
+.theme-gray {
+  --bg: #767676;
+  --text: #000000;
+}
+
+/* =========================================
+   文字の設定（デジタル庁デザインシステムに合わせる）
+   ========================================= */
+html {
+  font-size: 100%; /* ブラウザの標準（16px）を基準にする */
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-weight: 400;
+  font-size: 1rem;        /* 16px */
+  line-height: 1.7;       /* 行間170% */
+  letter-spacing: 0.02em; /* 字間2% */
+}
+
+/* 1行の長さ：全配色で同じ最大幅（40文字分、WCAG 1.4.8） */
+.screen {
+  max-width: 40em;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 6rem;
+}
+
+h1 {
+  font-size: 1.5rem;
+  line-height: 1.5;
+}
+
+/* 文章のタイトル */
+#article h2 {
+  font-size: 1.25rem;
+  line-height: 1.5;
+  margin: 0 0 2rem;
+}
+
+/* 文章中の見出し */
+#article h3 {
+  font-size: 1.125rem;
+  line-height: 1.6;
+  margin: 2.5rem 0 1rem;
+}
+
+#article p {
+  margin: 0 0 1em;
+}
+
+/* 「読み終わった」ボタンの場所 */
+.finish {
+  text-align: center;
+  padding-top: 2rem;
+}
+
+/* =========================================
+   ボタン・選択欄
+   色は配色に合わせて変わるように、文字色と背景色を使う
+   ========================================= */
+button {
+  font: inherit;
+  letter-spacing: inherit;
+  padding: 0.75rem 2rem;
+  margin-top: 1.5rem;
+  color: var(--bg);
+  background-color: var(--text);
+  border: 2px solid var(--text);
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+/* フォームを開くリンク（ボタンと同じ見た目） */
+a.button {
+  display: inline-block;
+  padding: 0.75rem 2rem;
+  margin-top: 0.5rem;
+  color: var(--bg);
+  background-color: var(--text);
+  border: 2px solid var(--text);
+  border-radius: 0.5rem;
+  text-decoration: none;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+
+fieldset {
+  margin: 1.5rem 0 0;
+  border: 1px solid var(--text);
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem 1rem;
+}
+
+fieldset label {
+  display: block;
+  margin-top: 0.5rem;
+  cursor: pointer;
+}
+
+.error {
+  color: #B3261E;
+  font-weight: bold;
+}
+
+/* =========================================
+   終了画面（参加者が回答用紙に書き写す記録）
+   ========================================= */
+.record {
+  margin: 1.5rem 0;
+}
+
+.note {
+  margin-bottom: 0.5rem;
+}
+
+.record table {
+  border-collapse: collapse;
+}
+
+.record th,
+.record td {
+  border: 1px solid var(--text);
+  padding: 0.25rem 1rem;
+  text-align: left;
+}
+
+#result-time {
+  font-size: 1.25rem;
+  font-weight: bold;
+}
+
+.record button {
+  padding: 0.25rem 1rem;
+  color: var(--text);
+  background-color: transparent;
+}
+
+/* 補助のボタン（番号を入れ直す・読みに戻る） */
+button.sub {
+  color: var(--text);
+  background-color: transparent;
+  margin-left: 0.5rem;
+}
+
+/* 参加者番号の入力欄 */
+#number-input {
+  font: inherit;
+  width: 6em;
+  padding: 0.5rem;
+  margin-left: 0.5rem;
+  border: 2px solid var(--text);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* 次へ進む前のチェック */
+#next-box {
+  margin-top: 2rem;
+}
+label.check {
+  display: block;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* 休憩画面 */
+.big {
+  font-size: 1.25rem;
+  font-weight: bold;
+}
+.rule {
+  border: 2px solid var(--text);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+
+/* 読み終わるのが早すぎたときの確認 */
+#early {
+  margin-top: 1.5rem;
+  text-align: left;
+}
+
+.small {
+  font-size: 0.875rem;
+}
+
+/* 実験者用の画面 */
+pre {
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 0.875rem;
+  border: 1px solid var(--text);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+
+/* フォームが未設定のとき（実験者の確認用） */
+a.button.disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}

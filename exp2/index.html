@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文章を読む実験（2回目）</title>
+  <meta name="claude:search" content="画面の配色と目の疲れを調べる卒業研究の実験2用サイト。出席番号を入れると、練習の後に灰色とダークの2つの配色で文章を1本ずつ読み、読了時間を測ってGoogleフォームへ案内する。白っぽい中間色の案内画面と、灰色または黒い背景の読む画面がある。">
+  <link rel="stylesheet" href="fonts/noto-sans-jp-400.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-neutral">
+
+  <!-- ① 参加者番号を入れる -->
+  <section id="number" class="screen">
+    <h1>文章を読む実験（2回目）</h1>
+    <p>参加者番号として、自分の出席番号を入れてください。</p>
+    <p>途中で画面を閉じてしまった人も、同じ番号を入れると続きから始まります。</p>
+    <p>
+      <label for="number-input">参加者番号</label>
+      <input type="number" id="number-input" min="1" max="99" inputmode="numeric">
+    </p>
+    <p id="number-error" class="error" hidden>1〜99の番号を入れてください。</p>
+    <button type="button" id="number-button">次へ</button>
+  </section>
+
+  <!-- ② 番号の確認 -->
+  <section id="confirm" class="screen" hidden>
+    <h1>参加者番号　<span id="confirm-number"></span>番</h1>
+    <p>自分の出席番号と同じか確かめてください。</p>
+    <p id="confirm-new">合っていれば「始める」を押してください。違っていれば「番号を入れ直す」を押してください。</p>
+    <p id="confirm-resume" class="rule" hidden></p>
+    <button type="button" id="confirm-button">始める</button>
+    <button type="button" id="renumber-button" class="sub">番号を入れ直す</button>
+  </section>
+
+  <!-- ②' 同じパソコンで別の番号が途中まで進んでいるとき -->
+  <section id="other" class="screen" hidden>
+    <h1>番号を確かめてください</h1>
+    <p class="rule">このパソコンでは <strong id="other-number"></strong> 番の実験が途中まで進んでいます。<br>
+      いま入れた番号は <strong id="other-new"></strong> 番です。</p>
+    <p>番号を打ち間違えた場合は「番号を入れ直す」を押して、正しい番号を入れてください。</p>
+    <p>番号が合っているのにこの画面が出た場合は、進めずに手を挙げてください。</p>
+    <button type="button" id="other-button">番号を入れ直す</button>
+  </section>
+
+  <!-- ③ 読み始める前の画面（ここから読む文章の配色になる） -->
+  <section id="start" class="screen" hidden>
+    <h1 id="start-title"></h1>
+    <p id="start-again" class="rule" hidden>読んでいる途中で画面が閉じたため、時間を測り直します。同じ文章を最初から読んでください。</p>
+    <p>準備ができたら「読み始める」を押してください。</p>
+    <p>最後まで、普段と同じ速さで読んでください。読み終わったら、いちばん下の「読み終わった」を押してください。</p>
+    <button type="button" id="start-button">読み始める</button>
+  </section>
+
+  <!-- ④ 文章を読む画面 -->
+  <section id="read" class="screen" hidden>
+    <article id="article"></article>
+    <div class="finish">
+      <button type="button" id="finish-button">読み終わった</button>
+      <div id="early" class="rule" hidden>
+        <p>読み始めてから <strong id="early-time"></strong> しかたっていません。最後まで読みましたか？</p>
+        <button type="button" id="early-back" class="sub">まだ途中なので読みに戻る</button>
+        <button type="button" id="early-ok">最後まで読んだ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑤ 読み終わった後の画面 -->
+  <section id="end" class="screen" hidden>
+    <h1 id="end-title"></h1>
+
+    <div id="end-record" class="record">
+      <p class="note">この3つはフォームに自動で入ります。フォームでは変えないでください。</p>
+      <table>
+        <tr><th>配色</th><td id="result-theme"></td></tr>
+        <tr><th>文章</th><td id="result-text"></td></tr>
+        <tr><th>読了時間</th><td id="result-time"></td></tr>
+      </table>
+    </div>
+
+    <div id="end-guide"></div>
+
+    <p><a id="form-link" class="button" target="_blank" rel="noopener">フォームを開く</a></p>
+
+    <div id="next-box">
+      <label class="check"><input type="checkbox" id="next-check"> <span id="next-check-label">フォームを送信した</span></label>
+      <button type="button" id="next-button" disabled></button>
+    </div>
+  </section>
+
+  <!-- ⑥ 休憩（1つ目と2つ目の間） -->
+  <section id="rest" class="screen" hidden>
+    <h1>休憩</h1>
+    <div id="rest-wait">
+      <p class="big">休憩は <span id="rest-end"></span> までです。</p>
+      <p>画面は見ないで目を休めてください。目を閉じていてもかまいません。スマホも見ないでください。</p>
+      <p>時間になったら、この画面に出るボタンからフォームに答えてください。</p>
+    </div>
+    <div id="rest-done" hidden>
+      <p class="big">10分たちました。</p>
+      <p>下の「フォームを開く」を押して、休憩の後の目の状態に答えてください。</p>
+      <p class="rule">フォームの最後で<strong>「戻った」</strong>と答えたら、2つ目に進んでかまいません。<br>
+        <strong>「まだ疲れが残っている」</strong>と答えたら、数分休んでからもう一度フォームに答えてください。<br>
+        <strong id="rest-max"></strong> になったら、答え直さずに進んでかまいません。</p>
+      <p><a id="rest-form-link" class="button" target="_blank" rel="noopener">フォームを開く</a></p>
+      <label class="check"><input type="checkbox" id="rest-check"> <span>フォームで「戻った」と答えた（または20分たった）</span></label>
+      <button type="button" id="rest-button" disabled>2つ目の文章へ進む</button>
+    </div>
+  </section>
+
+  <!-- ⑦ 困ったとき（記録がおかしいなど） -->
+  <section id="trouble" class="screen" hidden>
+    <h1>手を挙げてください</h1>
+    <p>このまま進めずに、手を挙げて待っていてください。</p>
+    <p class="small" id="trouble-detail"></p>
+  </section>
+
+  <!-- 実験者用（URLの最後に ?jikkensha を付けたときだけ出る） -->
+  <section id="admin" class="screen" hidden>
+    <h1>実験者用</h1>
+    <p>このパソコンに残っている記録：</p>
+    <pre id="admin-state"></pre>
+    <p>記録を消すと、このパソコンでは最初からになります。番号を打ち間違えたまま進んでしまった人にだけ使ってください。</p>
+    <button type="button" id="admin-clear">このパソコンの記録を消す</button>
+    <p><a id="admin-back" href="./">参加者の画面に戻る</a></p>
+  </section>
+
+  <script src="texts.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
