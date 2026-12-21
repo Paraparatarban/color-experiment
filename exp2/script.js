@@ -120,6 +120,7 @@ function read(key) {
 }
 function save() {
   if (!state) return;
+  state.rev = (state.rev || 0) + 1;
   store(keyOf(state.participant), JSON.stringify(state));
   store(KEY_ACTIVE, String(state.participant));
 }
@@ -131,8 +132,27 @@ function loadState(n) {
   return null;
 }
 function newState(n) {
-  return { participant: n, step: 0, phase: 'before', restStart: 0, restarts: [0, 0, 0], done: {} };
+  return { participant: n, step: 0, phase: 'before', restStart: 0, restarts: [0, 0, 0], done: {}, rev: 0 };
 }
+
+// 同じ番号を別のタブでも開いて先に進めた場合、このタブの記録は古い。
+// 古いタブのボタンで新しい記録を上書きすると、読んだ文章をもう一度読むことになるので止める
+function isStale() {
+  if (!state) return false;
+  let saved = null;
+  try { saved = JSON.parse(read(keyOf(state.participant)) || 'null'); } catch (e) {}
+  if (saved && (saved.rev || 0) !== (state.rev || 0)) { showStale(); return true; }
+  return false;
+}
+function showStale() {
+  clearInterval(restTimer);
+  state = null;
+  document.body.className = 'theme-neutral';
+  showScreen('stale');
+}
+window.addEventListener('storage', function (e) {
+  if (state && e.key === keyOf(state.participant)) showStale();
+});
 
 // 今の step で読む配色と文章
 function conditionOf(step) {
@@ -292,7 +312,8 @@ function showEnd() {
 // ---------------------------------------------
 let pending = 0;
 document.getElementById('number-button').addEventListener('click', function () {
-  const n = parseInt(document.getElementById('number-input').value, 10);
+  const raw = document.getElementById('number-input').value.trim();
+  const n = /^[0-9]{1,2}$/.test(raw) ? parseInt(raw, 10) : 0;
   if (!(n >= 1 && n <= 99)) {
     document.getElementById('number-error').hidden = false;
     return;
@@ -342,6 +363,8 @@ document.getElementById('renumber-button').addEventListener('click', function ()
 
 // ③ 「読み始める」：時間を測り始める
 document.getElementById('start-button').addEventListener('click', function () {
+  if (isStale()) return;
+  if (state.phase !== 'before') return;
   state.phase = 'reading';
   save();
   showScreen('read');
@@ -350,6 +373,7 @@ document.getElementById('start-button').addEventListener('click', function () {
 
 // ④ 「読み終わった」
 function finishReading() {
+  if (isStale()) return;
   if (state.phase !== 'reading') return; // 2回押されても1回目だけ使う
   const seconds = (performance.now() - startTime) / 1000;
   const c = conditionOf(state.step);
@@ -361,6 +385,7 @@ function finishReading() {
   showEnd();
 }
 document.getElementById('finish-button').addEventListener('click', function () {
+  if (isStale()) return;
   if (state.phase !== 'reading') return;
   const seconds = (performance.now() - startTime) / 1000;
   if (state.step > 0 && seconds < EARLY_SEC) {
@@ -385,6 +410,7 @@ document.getElementById('next-check').addEventListener('change', function () {
   document.getElementById('next-button').disabled = !this.checked;
 });
 document.getElementById('next-button').addEventListener('click', function () {
+  if (isStale()) return;
   if (state.phase !== 'end') return;
   if (state.step === 1) {
     state.phase = 'rest';
@@ -428,6 +454,7 @@ document.getElementById('rest-check').addEventListener('change', function () {
   document.getElementById('rest-button').disabled = !this.checked;
 });
 document.getElementById('rest-button').addEventListener('click', function () {
+  if (isStale()) return;
   if (state.phase !== 'rest') return;
   if (Date.now() - state.restStart < REST_MIN * 60000) return;
   const problem = checkBeforeStep(2);
