@@ -1,16 +1,17 @@
 // =============================================
-// 実験2の実験用サイトの動き（全員同時に行う形）
-//   ① 参加者番号を入れると、配色と文章の順番が自動で決まる（番号を4で割った余り）
-//   ② 練習用の文章 → 1つ目 → 休憩 → 2つ目 の順に進む
+// 実験2の実験用サイトの動き（全員同時に行う形・灰色だけを1本読む）
+//   ① 参加者番号を入れる
+//   ② 練習用の文章 → 灰色で文章Cを1本 の順に進む（全員同じ。休憩と2つ目はない）
 //   ③ 「読み始める」から「読み終わった」までの時間を測り、フォームに自動で入れる
+//   比べる相手は実験1のダーク（実験1のデータを使う）
 //
 // 実験1からの変更点
 //   ・進み具合をこのパソコンのブラウザに保存する（localStorage）。タブやブラウザを
 //     閉じても、同じ番号を入れると続きから始まる。最初からやり直すことはできない
 //   ・「最初からやり直す」ボタンをなくした（間違えて押す人がいたため）。
 //     記録を消すのは実験者だけ（URLの最後に ?jikkensha を付けて開く）
-//   ・2つ目を始める前に、1つ目と配色も文章も違うかを確かめる。同じなら進ませない
 //   ・このパソコンで別の番号が途中まで進んでいたら、番号の打ち間違いとして止める
+//   ・同じ番号を2つのタブで開いたら、古いタブを止める
 //   ・読み始めてから2分たたずに「読み終わった」を押したら、確認を出す
 //   ・フォームに「確認コード」を自動で入れる。分析のときに、フォームの配色・文章・
 //     タイミング・読了時間が書きかえられていないかを確かめるため
@@ -18,99 +19,63 @@
 
 // Googleフォームの設定（実験2用のフォーム作成.gs を実行したときのログの値を入れる）
 const FORM = {
-  url: 'https://docs.google.com/forms/d/e/1FAIpQLSfpuZ0bKXeovtuZdhwiV12V1sa_tUWF2RNhlznaWlQMHem3jg/viewform',
-  entry: { number: 'entry.1773947044', timing: 'entry.1923235614', theme: 'entry.348337973', text: 'entry.1888289233', time: 'entry.1055243777', code: 'entry.1292919013' },
+  url: '',
+  entry: { number: '', timing: '', theme: '', text: '', time: '', code: '' },
 };
 
-const TIMINGS = ['読む前', '1つ目を読んだ後', '2つ目を読んだ後'];
-const TIMING_REST = '休憩の後';
+const TIMINGS = ['読む前', '読んだ後'];
 
 // 画面とフォームに出す名前（フォームの選択肢と同じ文字にする）
-const THEME_NAMES = { gray: '灰色', dark: 'ダーク', neutral: '練習用' };
-const TEXT_NAMES = { practice: '練習用の文章', C: '文章C', D: '文章D' };
+const THEME_NAMES = { gray: '灰色', neutral: '練習用' };
+const TEXT_NAMES = { practice: '練習用の文章', C: '文章C' };
 
-// 参加者番号を4で割った余りで、配色と文章の順番を決める（実験2計画案の割り当て表と同じ）
-//   余り1：灰色C → ダークD　　余り2：ダークC → 灰色D
-//   余り3：灰色D → ダークC　　余り0：ダークD → 灰色C
-const ORDERS = {
-  1: [{ theme: 'gray', text: 'C' }, { theme: 'dark', text: 'D' }],
-  2: [{ theme: 'dark', text: 'C' }, { theme: 'gray', text: 'D' }],
-  3: [{ theme: 'gray', text: 'D' }, { theme: 'dark', text: 'C' }],
-  0: [{ theme: 'dark', text: 'D' }, { theme: 'gray', text: 'C' }],
-};
+// 本番で読む配色と文章（全員同じ）
+const MAIN = { theme: 'gray', text: 'C' };
 
-// 割り当て表が正しいかを、ページを開いたときに確かめる
-//   ・どの組も、配色は灰色とダークを1回ずつ、文章はCとDを1回ずつ
-//   ・4組で、配色×順番、文章×順番、配色×文章の組み合わせがすべて1回ずつ出る
+// 本番の設定が正しいかを、ページを開いたときに確かめる
 function checkOrders() {
   const problems = [];
-  const seen = { themePos: {}, textPos: {}, themeText: {} };
-  [1, 2, 3, 0].forEach(function (r) {
-    const o = ORDERS[r];
-    if (!o || o.length !== 2) { problems.push('余り' + r + 'の組がない'); return; }
-    if (o[0].theme === o[1].theme) problems.push('余り' + r + 'で配色が同じ');
-    if (o[0].text === o[1].text) problems.push('余り' + r + 'で文章が同じ');
-    o.forEach(function (c, i) {
-      if (!THEME_NAMES[c.theme] || c.theme === 'neutral') problems.push('余り' + r + 'の配色が不明');
-      if (!TEXTS[c.text] || c.text === 'practice') problems.push('余り' + r + 'の文章が不明');
-      seen.themePos[c.theme + i] = (seen.themePos[c.theme + i] || 0) + 1;
-      seen.textPos[c.text + i] = (seen.textPos[c.text + i] || 0) + 1;
-      seen.themeText[c.theme + c.text] = (seen.themeText[c.theme + c.text] || 0) + 1;
-    });
-  });
-  Object.keys(seen).forEach(function (k) {
-    const v = Object.values(seen[k]);
-    if (v.length !== 4 || v.some(function (x) { return x !== 2; })) problems.push(k + 'の釣り合いが崩れている');
-  });
+  if (MAIN.theme !== 'gray') problems.push('本番の配色が灰色でない');
+  if (!TEXTS[MAIN.text] || MAIN.text === 'practice') problems.push('本番の文章が不明');
   return problems;
 }
 
-// 進み方（step）：0 = 練習、1 = 1つ目、2 = 2つ目
+// 進み方（step）：0 = 練習、1 = 灰色で読む本番
 const STEPS = [
   {
     title: '練習用の文章',
     endTitle: '練習はおしまいです',
     guide: ['操作はこれだけです。',
             '下の「フォームを開く」を押して、基本情報と読む前の目の状態に答えてください。送信したらそのタブを閉じて（Ctrl＋W）、この画面に戻ってください。'],
-    next: '1つ目の文章へ進む',
+    next: '本番の文章へ進む',
   },
   {
-    title: '1つ目の文章',
-    endTitle: '1つ目はおしまいです',
+    title: '本番の文章',
+    endTitle: '本番はおしまいです',
     guide: ['下の「フォームを開く」を押して、目の状態・配色の見やすさ・理解度問題に答えてください。配色・文章・読了時間は自動で入っています。',
-            '送信したらそのタブを閉じて（Ctrl＋W）、この画面に戻ってください。次は10分の休憩です。'],
-    next: '休憩を始める',
-  },
-  {
-    title: '2つ目の文章',
-    endTitle: '2つ目はおしまいです',
-    guide: ['下の「フォームを開く」を押して、目の状態・配色の見やすさ・理解度問題に答えてください。配色・文章・読了時間は自動で入っています。',
-            '送信したらタブを閉じて（Ctrl＋W）、手を挙げてください。お疲れさまでした。'],
+            '送信したらタブを閉じて（Ctrl＋W）、手を挙げてください。これで実験は終わりです。お疲れさまでした。'],
     next: '',
   },
 ];
 
-const REST_MIN = 10;   // 休憩の長さ（分）
-const REST_MAX = 20;   // これを過ぎたら答え直さずに進んでよい（分）
 const EARLY_SEC = 120; // これより早く「読み終わった」を押したら確認する（秒）。分析の除外基準と同じ
 
 // ---------------------------------------------
 // 記録（このパソコンのブラウザに保存する）
 //   state = {
 //     participant: 番号,
-//     step: 0〜2,
-//     phase: 'before'（読み始める前）| 'reading'（読んでいる途中）| 'end'（読み終わった後）| 'rest'（休憩）,
-//     restStart: 休憩を始めた時刻,
-//     restarts: [練習, 1つ目, 2つ目] それぞれ読み直しになった回数,
-//     done: { 1: {theme, text, seconds, early}, 2: {...} }（読み終わった記録）
+//     step: 0（練習）| 1（本番）,
+//     phase: 'before'（読み始める前）| 'reading'（読んでいる途中）| 'end'（読み終わった後）,
+//     restarts: [練習, 本番] それぞれ読み直しになった回数,
+//     done: { 0: {seconds}, 1: {theme, text, seconds, early} }（読み終わった記録）
 //   }
 // ---------------------------------------------
-const KEY_ACTIVE = 'exp2-active';
-const keyOf = function (n) { return 'exp2-p' + n; };
+// 2つの配色で読む形だったときの記録（exp2-）とまざらないように、名前を変えてある
+const KEY_ACTIVE = 'exp2g-active';
+const keyOf = function (n) { return 'exp2g-p' + n; };
 let state = null;
 let storageOK = true;
 let startTime = 0;     // 読み始めた時刻（performance.now()）
-let restTimer = 0;
 
 function store(key, value) {
   try { localStorage.setItem(key, value); } catch (e) { storageOK = false; }
@@ -127,12 +92,12 @@ function save() {
 function loadState(n) {
   try {
     const s = JSON.parse(read(keyOf(n)) || 'null');
-    if (s && s.participant === n && s.step >= 0 && s.step <= 2) return s;
+    if (s && s.participant === n && s.step >= 0 && s.step <= 1 && s.phase !== 'rest') return s;
   } catch (e) {}
   return null;
 }
 function newState(n) {
-  return { participant: n, step: 0, phase: 'before', restStart: 0, restarts: [0, 0, 0], done: {}, rev: 0 };
+  return { participant: n, step: 0, phase: 'before', restarts: [0, 0], done: {}, rev: 0 };
 }
 
 // 同じ番号を別のタブでも開いて先に進めた場合、このタブの記録は古い。
@@ -145,7 +110,6 @@ function isStale() {
   return false;
 }
 function showStale() {
-  clearInterval(restTimer);
   state = null;
   document.body.className = 'theme-neutral';
   showScreen('stale');
@@ -157,19 +121,18 @@ window.addEventListener('storage', function (e) {
 // 今の step で読む配色と文章
 function conditionOf(step) {
   if (step === 0) return { theme: 'neutral', text: 'practice' };
-  return ORDERS[state.participant % 4][step - 1];
+  return MAIN;
 }
 
-// 2つ目を始める前の確認：1つ目と配色も文章も違うか、記録どおりか
+// 本番を始める前の確認：もう読み終わった記録があるのに、また読む画面に戻っていないか
 function checkBeforeStep(step) {
-  if (step !== 2) return '';
-  const first = state.done[1];
-  const now = conditionOf(2);
-  if (!first) return '1つ目の記録がない';
-  const plan1 = conditionOf(1);
-  if (first.theme !== plan1.theme || first.text !== plan1.text) return '1つ目の記録が割り当てと違う';
-  if (first.text === now.text) return '1つ目と同じ文章になる';
-  if (first.theme === now.theme) return '1つ目と同じ配色になる';
+  if (step !== 1) return '';
+  const rec = state.done[1];
+  if (rec && state.phase !== 'end') return '本番を読み終わった記録があるのに、読む前の画面に戻っている';
+  if (rec) {
+    const plan = conditionOf(1);
+    if (rec.theme !== plan.theme || rec.text !== plan.text) return '本番の記録が設定と違う';
+  }
   return '';
 }
 
@@ -251,7 +214,6 @@ function formatTime(seconds) {
 function showCurrent() {
   const problem = checkBeforeStep(state.step);
   if (problem) { trouble(problem); return; }
-  if (state.phase === 'rest') { showRest(); return; }
   if (state.phase === 'end') { showEnd(); return; }
   if (state.phase === 'reading') {
     // 読んでいる途中で閉じた：時間は測れていないので、同じ文章を最初から読み直す
@@ -335,7 +297,7 @@ document.getElementById('number-button').addEventListener('click', function () {
   const resumeBox = document.getElementById('confirm-resume');
   if (saved && !(saved.step === 0 && saved.phase === 'before')) {
     resumeBox.textContent = 'この番号は途中まで進んでいます。「始める」を押すと続きから始まります（' +
-      STEPS[saved.step].title + (saved.phase === 'rest' ? 'の後の休憩' : saved.phase === 'end' ? 'を読み終わったところ' : '') + '）。';
+      STEPS[saved.step].title + (saved.phase === 'end' ? 'を読み終わったところ' : '') + '）。';
     resumeBox.hidden = false;
   } else {
     resumeBox.hidden = true;
@@ -412,58 +374,12 @@ document.getElementById('next-check').addEventListener('change', function () {
 document.getElementById('next-button').addEventListener('click', function () {
   if (isStale()) return;
   if (state.phase !== 'end') return;
-  if (state.step === 1) {
-    state.phase = 'rest';
-    state.restStart = Date.now();
-    save();
-    showRest();
-    return;
-  }
   if (state.step === 0) {
     state.step = 1;
     state.phase = 'before';
     save();
     showCurrent();
   }
-});
-
-// ⑥ 休憩：10分たつまでは進めない。20分たったら答え直さずに進んでよい
-function clock(ms) {
-  const d = new Date(ms);
-  return d.getHours() + '時' + String(d.getMinutes()).padStart(2, '0') + '分';
-}
-function showRest() {
-  document.body.className = 'theme-neutral';
-  document.getElementById('rest-end').textContent = clock(state.restStart + REST_MIN * 60000);
-  document.getElementById('rest-max').textContent = clock(state.restStart + REST_MAX * 60000);
-  setFormLink(document.getElementById('rest-form-link'), formUrl(TIMING_REST, null, null, 0, 0, false));
-  document.getElementById('rest-check').checked = false;
-  document.getElementById('rest-button').disabled = true;
-  updateRest();
-  clearInterval(restTimer);
-  restTimer = setInterval(updateRest, 1000);
-  showScreen('rest');
-}
-function updateRest() {
-  const done = Date.now() - state.restStart >= REST_MIN * 60000;
-  document.getElementById('rest-wait').hidden = done;
-  document.getElementById('rest-done').hidden = !done;
-  if (done) clearInterval(restTimer);
-}
-document.getElementById('rest-check').addEventListener('change', function () {
-  document.getElementById('rest-button').disabled = !this.checked;
-});
-document.getElementById('rest-button').addEventListener('click', function () {
-  if (isStale()) return;
-  if (state.phase !== 'rest') return;
-  if (Date.now() - state.restStart < REST_MIN * 60000) return;
-  const problem = checkBeforeStep(2);
-  if (problem) { trouble(problem); return; }
-  state.step = 2;
-  state.phase = 'before';
-  state.restStart = 0;
-  save();
-  showCurrent();
 });
 
 // 読んでいる途中にページを閉じたり再読み込みしたりしようとしたら確認する
@@ -479,7 +395,7 @@ window.addEventListener('beforeunload', function (event) {
 // ---------------------------------------------
 (function init() {
   const problems = checkOrders();
-  if (problems.length) { trouble('割り当て表の誤り：' + problems.join('、')); return; }
+  if (problems.length) { trouble('本番の設定の誤り：' + problems.join('、')); return; }
 
   // 実験者用：URLの最後に ?jikkensha を付けて開くと、記録の確認と消去ができる
   if (/[?&]jikkensha\b/.test(location.search)) {
@@ -487,7 +403,7 @@ window.addEventListener('beforeunload', function (event) {
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k.indexOf('exp2-') === 0) lines.push(k + ' = ' + localStorage.getItem(k));
+        if (k.indexOf('exp2g-') === 0) lines.push(k + ' = ' + localStorage.getItem(k));
       }
     } catch (e) { lines.push('（記録を読めない）'); }
     document.getElementById('admin-state').textContent = lines.length ? lines.join('\n') : '（記録なし）';
@@ -495,7 +411,7 @@ window.addEventListener('beforeunload', function (event) {
     document.getElementById('admin-clear').addEventListener('click', function () {
       if (!armed) { armed = true; this.textContent = 'もう一度押すと消します'; return; }
       try {
-        Object.keys(localStorage).filter(function (k) { return k.indexOf('exp2-') === 0; })
+        Object.keys(localStorage).filter(function (k) { return k.indexOf('exp2g-') === 0; })
           .forEach(function (k) { localStorage.removeItem(k); });
       } catch (e) {}
       this.textContent = '消しました';

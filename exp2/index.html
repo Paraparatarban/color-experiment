@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>文章を読む実験（2回目）</title>
-  <meta name="claude:search" content="画面の配色と目の疲れを調べる卒業研究の実験2用サイト。出席番号を入れると、練習の後に灰色とダークの2つの配色で文章を1本ずつ読み、読了時間を測ってGoogleフォームへ案内する。白っぽい中間色の案内画面と、灰色または黒い背景の読む画面がある。">
+  <meta name="claude:search" content="画面の配色と目の疲れを調べる卒業研究の実験2用サイト。出席番号を入れると、練習の後に灰色の配色で文章を1本読み、読了時間を測ってGoogleフォームへ案内する。白っぽい中間色の案内画面と、灰色の背景に黒い文字の読む画面がある。">
   <link rel="stylesheet" href="fonts/noto-sans-jp-400.css">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -88,34 +88,14 @@
     </div>
   </section>
 
-  <!-- ⑥ 休憩（1つ目と2つ目の間） -->
-  <section id="rest" class="screen" hidden>
-    <h1>休憩</h1>
-    <div id="rest-wait">
-      <p class="big">休憩は <span id="rest-end"></span> までです。</p>
-      <p>画面は見ないで目を休めてください。目を閉じていてもかまいません。スマホも見ないでください。</p>
-      <p>時間になったら、この画面に出るボタンからフォームに答えてください。</p>
-    </div>
-    <div id="rest-done" hidden>
-      <p class="big">10分たちました。</p>
-      <p>下の「フォームを開く」を押して、休憩の後の目の状態に答えてください。</p>
-      <p class="rule">フォームの最後で<strong>「戻った」</strong>と答えたら、2つ目に進んでかまいません。<br>
-        <strong>「まだ疲れが残っている」</strong>と答えたら、数分休んでからもう一度フォームに答えてください。<br>
-        <strong id="rest-max"></strong> になったら、答え直さずに進んでかまいません。</p>
-      <p><a id="rest-form-link" class="button" target="_blank" rel="noopener">フォームを開く</a></p>
-      <label class="check"><input type="checkbox" id="rest-check"> <span>フォームで「戻った」と答えた（または20分たった）</span></label>
-      <button type="button" id="rest-button" disabled>2つ目の文章へ進む</button>
-    </div>
-  </section>
-
-  <!-- ⑦ 困ったとき（記録がおかしいなど） -->
+  <!-- ⑥ 困ったとき（記録がおかしいなど） -->
   <section id="trouble" class="screen" hidden>
     <h1>手を挙げてください</h1>
     <p>このまま進めずに、手を挙げて待っていてください。</p>
     <p class="small" id="trouble-detail"></p>
   </section>
 
-  <!-- ⑧ 同じ番号を別のタブでも開いて、そちらで先に進んだとき -->
+  <!-- ⑦ 同じ番号を別のタブでも開いて、そちらで先に進んだとき -->
   <section id="stale" class="screen" hidden>
     <h1>このタブは閉じてください</h1>
     <p>同じ番号の実験が、別のタブで先に進んでいます。このタブは閉じて（Ctrl＋W）、もう一方のタブで続けてください。</p>
