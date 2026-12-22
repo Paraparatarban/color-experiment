@@ -17,10 +17,10 @@
 //     タイミング・読了時間が書きかえられていないかを確かめるため
 // =============================================
 
-// Googleフォームの設定（実験2用のフォーム作成.gs を実行したときのログの値を入れる）
+// Googleフォームの設定（フォーム作成_実験2_灰色のみ.gs を実行したときのログの値）
 const FORM = {
-  url: '',
-  entry: { number: '', timing: '', theme: '', text: '', time: '', code: '' },
+  url: 'https://docs.google.com/forms/d/e/1FAIpQLSdr15RidX5wfkcBxa81ZxSu6BlETaCatdIo1qatQfZbJsxfrA/viewform',
+  entry: { number: 'entry.1332483681', timing: 'entry.883825962', theme: 'entry.634984885', text: 'entry.1075967339', time: 'entry.1409998406', code: 'entry.707490866' },
 };
 
 const TIMINGS = ['読む前', '読んだ後'];
